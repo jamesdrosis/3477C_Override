@@ -194,6 +194,50 @@ def Curvature():
     leftSide.spin(FORWARD, outputLeft, PERCENT)
     rightSide.spin(FORWARD, outputRight, PERCENT)
 
+def LiftInitialise():
+    rotation.set_position(0, DEGREES)
+    liftLeft.set_position(0, DEGREES)
+    liftRight.set_position(0, DEGREES)
+
+def Lift(direction):
+    if direction != FORWARD and direction != REVERSE:
+        raise ValueError("direction must be FORWARD or REVERSE")
+    
+    if direction == REVERSE:
+        Stopper2(False)
+
+    leftPosition = liftLeft.position(DEGREES)
+    rightPosition = liftRight.position(DEGREES)
+    difference = leftPosition - rightPosition
+
+    leftSpeed = 100
+    rightSpeed = 100
+
+    if difference > 5:
+        leftSpeed = 90       # left motor is ahead
+    elif difference < -5:
+        rightSpeed = 90      # right motor is ahead
+
+    if not 15 < rotation.position(DEGREES) < 200:
+        leftSpeed -= 40
+        rightSpeed -= 40
+        if ((rotation.position(DEGREES) < 0 and direction == REVERSE) 
+        or (rotation.position(DEGREES) > 215 and direction == FORWARD)):
+            if difference > 5:
+                liftLeft.stop(HOLD)      # left motor is ahead
+                liftRight.set_velocity(20, PERCENT)
+            elif difference < -5:
+                liftRight.stop(HOLD)     # right motor is ahead
+                liftLeft.set_velocity(20, PERCENT)
+            else:
+                lift.stop(HOLD)
+            return
+
+    liftLeft.set_velocity(leftSpeed, PERCENT)
+    liftRight.set_velocity(rightSpeed, PERCENT)
+
+    lift.spin(direction)
+
 def RedLeftAuton():
     drivetrain.drive_for(FORWARD, 600, MM)
     drivetrain.turn_to_heading(90, DEGREES)
@@ -215,6 +259,7 @@ def pre_auton():
 
     controller.buttonUp.pressed(lambda: Thread(temperature_thread))
     # settings
+    LiftInitialise()
     intake.set_max_torque(100,PERCENT)
     intake.set_velocity(100,PERCENT)
     lift.set_position(0, DEGREES)
@@ -224,7 +269,7 @@ def pre_auton():
     claw.set_velocity(100, PERCENT)
     sideRoller.set_max_torque(100, PERCENT)
     sideRoller.set_velocity(100, PERCENT)
-    # optical.set_light(LedStateType.ON)
+    optical.set_light(LedStateType.ON)
     drivetrain_inertial.set_heading(0, DEGREES)
     drivetrain.set_drive_velocity(50, PERCENT)
     drivetrain.set_turn_velocity(50, PERCENT)
@@ -232,11 +277,12 @@ def pre_auton():
 
     # controller callbacks
     def RollerClaw():
-        claw_toggle = not claw_toggle
+        global claw_toggle
         if claw_toggle:
-            claw.spin(FORWARD)
-        else:
             claw.stop(HOLD)
+        else:
+            claw.spin(FORWARD)
+        claw_toggle = not claw_toggle
 
     controller.buttonA.pressed(ClawPneumatic)
     controller.buttonB.pressed(Stopper)
@@ -323,11 +369,10 @@ def user_control():
             intake.stop(COAST)
         
         if controller.buttonR1.pressing():
-            lift.spin(FORWARD)
+            # lift.spin(FORWARD)
+            Lift(FORWARD)
         elif controller.buttonR2.pressing():
-            if lift.position(DEGREES) > 0:
-                lift.spin(REVERSE)  
-                Stopper2(False)
+            Lift(REVERSE)
         else:
             lift.stop(HOLD)
 
@@ -347,4 +392,3 @@ def user_control():
 # create competition instance
 comp = Competition(user_control, autonomous)
 pre_auton()
-#endregion
