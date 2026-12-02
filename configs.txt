@@ -1,0 +1,14 @@
+left front 18
+left back 15
+right front 4
+right back 3
+intake 7
+claw 20
+left lift 6
+right lift 16
+side roller 9
+rotation 10
+inertial 14 
+optical 8
+claw C
+stopper E
