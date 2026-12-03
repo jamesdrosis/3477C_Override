@@ -29,9 +29,9 @@ sideRoller = Motor(Ports.PORT9, GearSetting.RATIO_18_1, True)
 optical = Optical(Ports.PORT8)
 
 clawPneumatic = DigitalOut(brain.three_wire_port.c)
-stopper = DigitalOut(brain.three_wire_port.e)
+stopper = DigitalOut(brain.three_wire_port.f)
 
-rotationLeft = Rotation(Ports.PORT19, True)
+rotationLeft = Rotation(Ports.PORT13, True)
 rotationRight = Rotation(Ports.PORT10, True)
 #endregion
 
@@ -207,10 +207,7 @@ def Lift(direction):
         raise ValueError("direction must be FORWARD or REVERSE")
     
     if direction == REVERSE and not intake_spinning:
-        if clawPneumaticOn:
-            Stopper2(True)
-        else:
-            Stopper2(False)
+        Stopper2(clawPneumaticOn)
 
     leftPosition = rotationLeft.position(DEGREES)
     rightPosition = rotationRight.position(DEGREES)
@@ -225,13 +222,17 @@ def Lift(direction):
     elif difference < -5:
         rightSpeed = 90      # right motor is ahead
 
-    if not (15 < rotationLeft.position(DEGREES) < 300 or 15 < rotationRight.position(DEGREES) < 300):
-        leftSpeed -= 40
-        rightSpeed -= 40
-        if ((rotationLeft.position(DEGREES) < 0 and direction == REVERSE) 
-        or (rotationRight.position(DEGREES) < 0 and direction == REVERSE)
-        or (rotationLeft.position(DEGREES) > 315 and direction == FORWARD)
-        or rotationLeft.position(DEGREES) > 315 and direction == FORWARD):
+    if ((leftPosition < -100 and direction == REVERSE)
+    or (leftPosition > 300 and direction == FORWARD)
+    or (rightPosition < -100 and direction == REVERSE)
+    or (rightPosition > 300 and direction == FORWARD)):
+        if not leftSpeed < 40 or rightSpeed < 40:
+            leftSpeed -= 40
+            rightSpeed -= 40
+        if ((rotationLeft.position(DEGREES) < -140 and direction == REVERSE) 
+        or (rotationRight.position(DEGREES) < -140 and direction == REVERSE)
+        or (rotationLeft.position(DEGREES) > 340 and direction == FORWARD)
+        or rotationLeft.position(DEGREES) > 340 and direction == FORWARD):
             if difference > 5:
                 liftLeft.stop(HOLD)      # left motor is ahead
                 liftRight.set_velocity(20, PERCENT)
@@ -368,6 +369,7 @@ def user_control():
             intake_spinning = True
             intake.spin(FORWARD)
             Stopper2(False)
+            print(333)
         elif controller.buttonL2.pressing():
             intake_spinning = True
             intake.spin(REVERSE)
@@ -380,6 +382,7 @@ def user_control():
             Lift(FORWARD)
         elif controller.buttonR2.pressing():
             Lift(REVERSE)
+            # lift.spin(REVERSE)
         else:
             lift.stop(HOLD)
 
@@ -393,7 +396,7 @@ def user_control():
         if claw_toggle:
             claw.spin(FORWARD)
         elif not claw_spinning:
-            claw.stop(HOLD)   
+            claw.stop(COAST)   
              
         if controller.buttonLeft.pressing():
             sideRoller.spin(REVERSE)
