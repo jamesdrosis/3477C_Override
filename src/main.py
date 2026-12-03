@@ -207,7 +207,7 @@ def Lift(direction):
         raise ValueError("direction must be FORWARD or REVERSE")
     
     if direction == REVERSE and not intake_spinning:
-        Stopper2(False)
+        Stopper2(True)
 
     leftPosition = liftLeft.position(DEGREES)
     rightPosition = liftRight.position(DEGREES)
@@ -361,7 +361,7 @@ def user_control():
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
-            Stopper2(True)
+            Stopper2(False)
         elif controller.buttonL2.pressing():
             intake_spinning = True
             intake.spin(REVERSE)
