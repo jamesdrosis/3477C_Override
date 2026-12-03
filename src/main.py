@@ -260,7 +260,7 @@ def pre_auton():
     global redAlliance
     global startingLeft
 
-    controller.buttonUp.pressed(lambda: Thread(temperature_thread))
+    controller.buttonUp.pressed(temperature_thread)
     # settings
     LiftInitialise()
     intake.set_max_torque(100,PERCENT)
@@ -390,7 +390,11 @@ def user_control():
         elif not claw_spinning:
             claw.stop(HOLD)   
              
-        if optical.is_near_object() and not CorrectColour(optical.hue()):
+        if controller.buttonLeft.pressing():
+            sideRoller.spin(REVERSE)
+        elif optical.is_near_object() and not CorrectColour(optical.hue()):
+            sideRoller.spin(FORWARD)
+        elif controller.buttonB.pressing():
             sideRoller.spin(FORWARD)
         else:
             sideRoller.stop(HOLD)
