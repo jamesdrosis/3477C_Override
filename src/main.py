@@ -202,7 +202,7 @@ def LiftInitialise():
     rotationRight.set_position(0, DEGREES)
 
 def Lift(direction):
-    global intake_spinning
+    global intake_spinning, clawPneumaticOn
     if direction != FORWARD and direction != REVERSE:
         raise ValueError("direction must be FORWARD or REVERSE")
     
@@ -215,6 +215,7 @@ def Lift(direction):
     leftPosition = rotationLeft.position(DEGREES)
     rightPosition = rotationRight.position(DEGREES)
     difference = leftPosition - rightPosition
+
 
     leftSpeed = 100
     rightSpeed = 100
@@ -366,7 +367,7 @@ def user_control():
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
-            Stopper2(True)
+            Stopper2(False)
         elif controller.buttonL2.pressing():
             intake_spinning = True
             intake.spin(REVERSE)
@@ -402,6 +403,11 @@ def user_control():
             sideRoller.spin(FORWARD)
         else:
             sideRoller.stop(HOLD)
+
+        controller.screen.set_cursor(1, 1)
+        controller.screen.print(rotationLeft.position(DEGREES))
+        controller.screen.set_cursor(2, 1)
+        controller.screen.print(rotationRight.position(DEGREES))
         
         wait(20, MSEC)
 # create competition instance
