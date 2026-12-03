@@ -207,7 +207,10 @@ def Lift(direction):
         raise ValueError("direction must be FORWARD or REVERSE")
     
     if direction == REVERSE and not intake_spinning:
-        Stopper2(True)
+        if clawPneumaticOn
+            Stopper2(True)
+        else:
+            Stopper2(False)
 
     leftPosition = rotationLeft.position(DEGREES)
     rightPosition = rotationRight.position(DEGREES)
