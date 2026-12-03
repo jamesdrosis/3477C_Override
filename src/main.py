@@ -41,6 +41,8 @@ startingLeft = False
 claw_toggle = False
 clawPneumaticOn = False
 stopperOn = False
+intake_spinning = False
+claw_spinning = False
 # intake_stage_1 = True
 #endregion
 
@@ -200,10 +202,11 @@ def LiftInitialise():
     liftRight.set_position(0, DEGREES)
 
 def Lift(direction):
+    global intake_spinning
     if direction != FORWARD and direction != REVERSE:
         raise ValueError("direction must be FORWARD or REVERSE")
     
-    if direction == REVERSE:
+    if direction == REVERSE and not intake_spinning:
         Stopper2(False)
 
     leftPosition = liftLeft.position(DEGREES)
@@ -278,10 +281,6 @@ def pre_auton():
     # controller callbacks
     def RollerClaw():
         global claw_toggle
-        if claw_toggle:
-            claw.stop(HOLD)
-        else:
-            claw.spin(FORWARD)
         claw_toggle = not claw_toggle
 
     controller.buttonA.pressed(ClawPneumatic)
@@ -354,18 +353,21 @@ def autonomous():
 
 
 def user_control():
-    global claw_toggle
+    global claw_toggle, intake_spinning
     drivetrain.set_stopping(BRAKE)
     
     while True:
         Curvature()
 
         if controller.buttonL1.pressing():
+            intake_spinning = True
             intake.spin(FORWARD)
             Stopper2(True)
         elif controller.buttonL2.pressing():
+            intake_spinning = True
             intake.spin(REVERSE)
         else:
+            intake_spinning = False
             intake.stop(COAST)
         
         if controller.buttonR1.pressing():
@@ -378,10 +380,15 @@ def user_control():
 
         if controller.buttonY.pressing():
             claw_toggle = False
-            if claw_toggle:
-                claw.spin(FORWARD)
-            else:
-                claw.stop(HOLD)   
+            claw_spinning = True
+            claw.spin(REVERSE)
+        else: 
+            claw_spinning = False
+            
+        if claw_toggle:
+            claw.spin(FORWARD)
+        elif not claw_spinning:
+            claw.stop(HOLD)   
              
         if optical.is_near_object() and not CorrectColour(optical.hue()):
             sideRoller.spin(FORWARD)
