@@ -7,8 +7,9 @@ claw 20
 left lift 6
 right lift 16
 side roller 9
-rotation 10
+rotation left 13
+rotation right 10
 inertial 14 
 optical 8
 claw C
-stopper E
+stopper F
