@@ -31,7 +31,8 @@ optical = Optical(Ports.PORT8)
 clawPneumatic = DigitalOut(brain.three_wire_port.c)
 stopper = DigitalOut(brain.three_wire_port.e)
 
-rotation = Rotation(Ports.PORT10, False)
+rotationLeft = Rotation(Ports.PORT19, True)
+rotationRight = Rotation(Ports.PORT10, True)
 #endregion
 
 
@@ -197,9 +198,8 @@ def Curvature():
     rightSide.spin(FORWARD, outputRight, PERCENT)
 
 def LiftInitialise():
-    rotation.set_position(0, DEGREES)
-    liftLeft.set_position(0, DEGREES)
-    liftRight.set_position(0, DEGREES)
+    rotationLeft.set_position(0, DEGREES)
+    rotationRight.set_position(0, DEGREES)
 
 def Lift(direction):
     global intake_spinning
@@ -209,8 +209,8 @@ def Lift(direction):
     if direction == REVERSE and not intake_spinning:
         Stopper2(True)
 
-    leftPosition = liftLeft.position(DEGREES)
-    rightPosition = liftRight.position(DEGREES)
+    leftPosition = rotationLeft.position(DEGREES)
+    rightPosition = rotationRight.position(DEGREES)
     difference = leftPosition - rightPosition
 
     leftSpeed = 100
@@ -221,11 +221,13 @@ def Lift(direction):
     elif difference < -5:
         rightSpeed = 90      # right motor is ahead
 
-    if not 15 < rotation.position(DEGREES) < 200:
+    if not (15 < rotationLeft.position(DEGREES) < 300 or 15 < rotationRight.position(DEGREES) < 300):
         leftSpeed -= 40
         rightSpeed -= 40
-        if ((rotation.position(DEGREES) < 0 and direction == REVERSE) 
-        or (rotation.position(DEGREES) > 215 and direction == FORWARD)):
+        if ((rotationLeft.position(DEGREES) < 0 and direction == REVERSE) 
+        or (rotationRight.position(DEGREES) < 0 and direction == REVERSE)
+        or (rotationLeft.position(DEGREES) > 315 and direction == FORWARD)
+        or rotationLeft.position(DEGREES) > 315 and direction == FORWARD):
             if difference > 5:
                 liftLeft.stop(HOLD)      # left motor is ahead
                 liftRight.set_velocity(20, PERCENT)
@@ -324,18 +326,18 @@ def pre_auton():
     if (brain.screen.x_position() < 240):
         startingLeft = True
         if (redAlliance):
-            brain.screen.print("Red Left ")
+            brain.screen.print("Red Left")
             print(6)
         else:
-            brain.screen.print("Blue Left ")
+            brain.screen.print("Blue Left")
             print(66)
     else:
         startingLeft = False
         if (redAlliance):
-            brain.screen.print("Red Right ")
+            brain.screen.print("Red Right")
             print(7)
         else:
-            brain.screen.print("Blue Right ")
+            brain.screen.print("Blue Right")
             print(77)
     
 
@@ -361,7 +363,7 @@ def user_control():
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
-            Stopper2(False)
+            Stopper2(True)
         elif controller.buttonL2.pressing():
             intake_spinning = True
             intake.spin(REVERSE)
