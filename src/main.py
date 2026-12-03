@@ -2,7 +2,6 @@
 from vex import *
 import math
 import time
-
 brain = Brain()
 
 leftFront = Motor(Ports.PORT18, GearSetting.RATIO_6_1, True)
@@ -44,7 +43,7 @@ clawPneumaticOn = False
 stopperOn = False
 intake_spinning = False
 claw_spinning = False
-# intake_stage_1 = True
+readyLiftOn = False
 #endregion
 
 def Clamp(value, lo, hi):
@@ -248,6 +247,41 @@ def Lift(direction):
 
     lift.spin(direction)
 
+class LiftStage():
+    notStarted = 0
+    firstStage = 1
+    secondStage = 2
+    # thirdStage = 3
+liftStage = LiftStage.notStarted
+
+def ReadyLift():
+    global liftStage, claw_toggle
+    if liftStage == LiftStage.notStarted:
+        liftStage = LiftStage.firstStage
+    ClawPneumatic2(False)
+    liftAverage = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
+    # timer = brain.time.timer(MSEC)
+    if liftStage == LiftStage.firstStage:
+        if liftAverage > 0:
+            claw_toggle = True
+            Lift(REVERSE)
+        else:
+            liftStage = LiftStage.secondStage
+    elif liftStage == LiftStage.secondStage:
+        if liftAverage < 100:
+            Lift(FORWARD)
+        else:
+            claw_toggle = False
+            ClawPneumatic2(True)
+            liftStage = LiftStage.notStarted
+            
+
+def StartReadyLift():
+    global readyLiftOn
+    if not readyLiftOn:
+        readyLiftOn = True
+
+
 def RedLeftAuton():
     drivetrain.drive_for(FORWARD, 600, MM)
     drivetrain.turn_to_heading(90, DEGREES)
@@ -268,6 +302,7 @@ def pre_auton():
     global startingLeft
 
     controller.buttonUp.pressed(temperature_thread)
+    controller.buttonRight.pressed(StartReadyLift)
     # settings
     LiftInitialise()
     intake.set_max_torque(100,PERCENT)
@@ -359,7 +394,7 @@ def autonomous():
 
 
 def user_control():
-    global claw_toggle, intake_spinning
+    global claw_toggle, intake_spinning, readyLiftOn
     drivetrain.set_stopping(BRAKE)
     
     while True:
@@ -406,6 +441,11 @@ def user_control():
             sideRoller.spin(FORWARD)
         else:
             sideRoller.stop(HOLD)
+
+        if readyLiftOn:
+            ReadyLift()
+            if liftStage == LiftStage.notStarted:
+                readyLiftOn = False
 
         controller.screen.set_cursor(1, 1)
         controller.screen.print(rotationLeft.position(DEGREES))
