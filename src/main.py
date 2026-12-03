@@ -284,7 +284,6 @@ def pre_auton():
         claw_toggle = not claw_toggle
 
     controller.buttonA.pressed(ClawPneumatic)
-    controller.buttonB.pressed(Stopper)
     controller.buttonX.pressed(RollerClaw)
     
     brain.screen.set_fill_color(Color.RED)
