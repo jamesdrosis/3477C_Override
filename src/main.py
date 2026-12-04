@@ -12,8 +12,8 @@ rightFront = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 rightBack = Motor(Ports.PORT3, GearSetting.RATIO_6_1, False)
 rightSide = MotorGroup(rightFront, rightBack)
 
-drivetrain_inertial = Inertial(Ports.PORT14)
-drivetrain = SmartDrive(leftSide, rightSide, drivetrain_inertial, 299.24, 320, 40, MM, 1.6666666666666667)
+inertial = Inertial(Ports.PORT14)
+drivetrain = SmartDrive(leftSide, rightSide, inertial, 299.24, 320, 40, MM, 1.6666666666666667)
 
 controller = Controller(PRIMARY)
 
@@ -35,7 +35,7 @@ rotationRight = Rotation(Ports.PORT10, True)
 #endregion
 
 
-redAlliance = False
+redAlliance = True
 startingLeft = False
 
 claw_toggle = False
@@ -102,6 +102,14 @@ def temperature_thread():
             wait(500, MSEC)
 
 #region ===CONTROLS & DRIVETRAIN===
+def RollerClaw():
+        global claw_toggle
+        claw_toggle = not claw_toggle
+
+def RollerClaw2(value):
+    global claw_toggle
+    claw_toggle = value
+
 def ClawPneumatic():
     global clawPneumaticOn
     clawPneumatic.set(not clawPneumaticOn)
@@ -126,7 +134,7 @@ def CorrectColour(value):
     global redAlliance
     if redAlliance and -25 <= value <= 25:
         return True 
-    elif 200 <= value <= 250:
+    elif not redAlliance and 200 <= value <= 250:
         return True
     return False
 
@@ -134,10 +142,10 @@ def ExpoDriveCurve(inputVelocity):
     return abs(inputVelocity) * inputVelocity / 100.0
 
 def Arcade():
-    if drivetrain_inertial.is_calibrating():
+    if inertial.is_calibrating():
         leftSide.stop()
         rightSide.stop()
-        while drivetrain_inertial.is_calibrating():
+        while inertial.is_calibrating():
             sleep(25, MSEC)
     
     forwardVelocity = Clamp(ExpoDriveCurve(controller.axis3.position()), -100.0, 100.0)
@@ -255,15 +263,18 @@ class LiftStage():
 liftStage = LiftStage.notStarted
 
 def ReadyLift():
-    global liftStage, claw_toggle
+    global liftStage, claw_toggle, liftTargetPosition, liftPosition
+    if not readyLiftOn:
+        return
+    
     if liftStage == LiftStage.notStarted:
         liftStage = LiftStage.firstStage
+        liftTargetPosition = LiftCorrespondingPosition(LiftStage.firstStage)
     ClawPneumatic2(False)
     liftAverage = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
-    # timer = brain.time.timer(MSEC)
     if liftStage == LiftStage.firstStage:
         if liftAverage > 0:
-            claw_toggle = True
+            RollerClaw2(True)
             Lift(REVERSE)
         else:
             liftStage = LiftStage.secondStage
@@ -271,21 +282,142 @@ def ReadyLift():
         if liftAverage < 100:
             Lift(FORWARD)
         else:
-            claw_toggle = False
+            lift.stop(HOLD)
+            RollerClaw2(False)
+            Stopper2(True)
             ClawPneumatic2(True)
             liftStage = LiftStage.notStarted
+            liftTargetPosition = LiftStage.notStarted
+            liftPosition = LiftStage.notStarted
+            liftFinished = True
             
 
 def StartReadyLift():
-    global readyLiftOn
-    if not readyLiftOn:
+    global readyLiftOn, liftFinished, scoreFinished
+    if not readyLiftOn and liftFinished and scoreFinished:
         readyLiftOn = True
 
 
+class LiftPosition():
+    stage0 = 0
+    stage1 = 1
+    stage2 = 2
+    stage3 = 3
+
+def LiftCorrespondingPosition(position):
+    if position == 0:
+        return 0
+    elif position == 1:
+        return 50
+    elif position == 2:
+        return 160
+    elif position == 3:
+        return 270
+    elif position == 4:
+        return 350
+    else:
+        return 999
+
+def LiftCorrespondingScorePosition(position):
+    if position == 0:
+        return -50
+    elif position == 1:
+        return 0
+    elif position == 2:
+        return 110
+    elif position == 3:
+        return 220
+    elif position == 4:
+        return 300
+    else:
+        return 999
+
+liftTargetPosition = LiftPosition.stage0
+liftPosition = LiftPosition.stage0
+liftFinished = True
+scoreFinished = True
+
+def IncreaseLiftPosition():
+    global liftTargetPosition, liftFinished
+    if liftTargetPosition < 4:
+        liftFinished = False
+        liftTargetPosition += 1
+
+def LiftToStage():
+    global LiftPosition, liftPosition, liftFinished, liftTargetPosition
+    if liftFinished:
+        return
+
+    direction = FORWARD
+    liftAverage = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
+    # if liftAverage > liftTargetPosition:
+    #     direction = REVERSE
+        
+    if liftPosition == LiftPosition.stage0:
+        liftPosition = LiftPosition.stage1
+    if liftAverage < LiftCorrespondingPosition(liftTargetPosition) and direction == FORWARD:
+        Lift(direction)
+    elif liftAverage > LiftCorrespondingPosition(liftTargetPosition) and direction == REVERSE:
+        Lift(direction)
+    else:
+        liftFinished = True
+        liftPosition = LiftCorrespondingPosition(LiftStage.notStarted)
+        liftTargetPosition = LiftCorrespondingPosition(LiftStage.notStarted)
+        ClawPneumatic2(True)
+        lift.stop(HOLD)
+
+def StartScore():
+    global liftTargetPosition, scoreFinished
+    scoreFinished = False
+
+def Score():
+    global scoreFinished, liftTargetPosition
+    if scoreFinished:
+        return
+    
+    liftAverage = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
+    # if liftAverage < LiftCorrespondingScorePosition(liftTargetPosition):
+    #     return
+    
+    if liftAverage > LiftCorrespondingScorePosition(liftTargetPosition):
+        Lift(REVERSE)
+    else:
+        scoreFinished = True
+        lift.stop(HOLD)
+        RollerClaw2(False)
+        claw_spinning = True
+        claw.spin(REVERSE)
+
 def RedLeftAuton():
-    drivetrain.drive_for(FORWARD, 600, MM)
+    inertial.set_heading(0, DEGREES)
+    while optical.is_near_object() and not CorrectColour(optical.hue()):
+        sideRoller.spin(FORWARD)
+        wait(20, MSEC)
+    sideRoller.stop(HOLD)
+    lift.spin_to_position(100, DEGREES, wait=False)
+    RollerClaw2(False)
+    Stopper2(True)
+    ClawPneumatic2(True)
+    drivetrain.drive_for(FORWARD, 1200, MM)
     drivetrain.turn_to_heading(90, DEGREES)
-    drivetrain.drive_for(FORWARD, 600, MM)
+    drivetrain.drive_for(FORWARD, 1200, MM)
+    lift.spin_to_position(-140, DEGREES, wait=False)
+    wait(750, MSEC)
+    RollerClaw2(False)
+    claw_spinning = True
+    claw.spin(REVERSE)
+    drivetrain.drive_for(REVERSE, 900, MM)
+    drivetrain.turn_to_heading(35, DEGREES)
+    RollerClaw2(True)
+    drivetrain.drive_for(FORWARD, 1800, MM)
+    drivetrain.turn_to_heading(180, DEGREES)
+    lift.spin_to_position(270, DEGREES, wait=False)
+    drivetrain.drive_for(1200, MM, wait=False)
+    lift.spin_to_position(0, DEGREES, wait=False)
+    wait(750, MSEC)
+    RollerClaw2(False)
+    claw_spinning = True
+    claw.spin(REVERSE)
 
 def RedRightAuton():
     pass
@@ -301,8 +433,10 @@ def pre_auton():
     global redAlliance
     global startingLeft
 
-    controller.buttonUp.pressed(temperature_thread)
+    controller.buttonLeft.pressed(temperature_thread)
+    controller.buttonUp.pressed(IncreaseLiftPosition)
     controller.buttonRight.pressed(StartReadyLift)
+    controller.buttonDown.pressed(StartScore)
     # settings
     LiftInitialise()
     intake.set_max_torque(100,PERCENT)
@@ -315,16 +449,13 @@ def pre_auton():
     sideRoller.set_max_torque(100, PERCENT)
     sideRoller.set_velocity(100, PERCENT)
     optical.set_light(LedStateType.ON)
-    drivetrain_inertial.set_heading(0, DEGREES)
+    optical.set_light_power(100, PERCENT)
+    inertial.set_heading(0, DEGREES)
     drivetrain.set_drive_velocity(50, PERCENT)
     drivetrain.set_turn_velocity(50, PERCENT)
     
 
-    # controller callbacks
-    def RollerClaw():
-        global claw_toggle
-        claw_toggle = not claw_toggle
-
+    # controller callbacks    
     controller.buttonA.pressed(ClawPneumatic)
     controller.buttonX.pressed(RollerClaw)
     
@@ -394,17 +525,16 @@ def autonomous():
 
 
 def user_control():
-    global claw_toggle, intake_spinning, readyLiftOn
+    global claw_toggle, intake_spinning, readyLiftOn, liftFinished
     drivetrain.set_stopping(BRAKE)
     
     while True:
         Curvature()
-
+        
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
             Stopper2(False)
-            print(333)
         elif controller.buttonL2.pressing():
             intake_spinning = True
             intake.spin(REVERSE)
@@ -412,17 +542,16 @@ def user_control():
             intake_spinning = False
             intake.stop(COAST)
         
-        if controller.buttonR1.pressing():
-            # lift.spin(FORWARD)
-            Lift(FORWARD)
-        elif controller.buttonR2.pressing():
-            Lift(REVERSE)
-            # lift.spin(REVERSE)
-        else:
-            lift.stop(HOLD)
+        if liftFinished:
+            if controller.buttonR1.pressing():
+                Lift(FORWARD)
+            elif controller.buttonR2.pressing():
+                Lift(REVERSE)
+            else:
+                lift.stop(HOLD)
 
         if controller.buttonY.pressing():
-            claw_toggle = False
+            RollerClaw2(False)
             claw_spinning = True
             claw.spin(REVERSE)
         else: 
@@ -441,11 +570,14 @@ def user_control():
             sideRoller.spin(FORWARD)
         else:
             sideRoller.stop(HOLD)
-
+        
         if readyLiftOn:
             ReadyLift()
             if liftStage == LiftStage.notStarted:
                 readyLiftOn = False
+        # elif not liftFinished:
+        LiftToStage()
+        Score()
 
         controller.screen.set_cursor(1, 1)
         controller.screen.print(rotationLeft.position(DEGREES))
