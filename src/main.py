@@ -233,13 +233,13 @@ def Lift(direction):
     or (leftPosition > 300 and direction == FORWARD)
     or (rightPosition < -100 and direction == REVERSE)
     or (rightPosition > 300 and direction == FORWARD)):
-        if not leftSpeed < 40 or rightSpeed < 40:
+        if not (leftSpeed < 40 or rightSpeed < 40):
             leftSpeed -= 40
             rightSpeed -= 40
         if ((rotationLeft.position(DEGREES) < -140 and direction == REVERSE) 
         or (rotationRight.position(DEGREES) < -140 and direction == REVERSE)
         or (rotationLeft.position(DEGREES) > 340 and direction == FORWARD)
-        or rotationLeft.position(DEGREES) > 340 and direction == FORWARD):
+        or (rotationRight.position(DEGREES) > 340 and direction == FORWARD)):
             if difference > 5:
                 liftLeft.stop(HOLD)      # left motor is ahead
                 liftRight.set_velocity(20, PERCENT)
@@ -423,6 +423,46 @@ def RedLeftAuton():
         sideRoller.spin(FORWARD)
         wait(20, MSEC)
     sideRoller.stop(HOLD)
+    # lift.spin_to_position(100, DEGREES, wait=False)
+    # RollerClaw2(False)
+    # Stopper2(True)
+    # ClawPneumatic2(True)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # drivetrain.turn_to_heading(90, DEGREES)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # lift.spin_to_position(-140, DEGREES, wait=False)
+    # wait(750, MSEC)
+    # RollerClaw2(False)
+    # claw_spinning = True
+    # claw.spin(REVERSE)
+    # drivetrain.drive_for(REVERSE, 900, MM)
+    # drivetrain.turn_to_heading(35, DEGREES)
+    # RollerClaw2(True)
+    # drivetrain.drive_for(FORWARD, 1800, MM)
+    # drivetrain.turn_to_heading(180, DEGREES)
+    # lift.spin_to_position(270, DEGREES, wait=False)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # lift.spin_to_position(0, DEGREES, wait=False)
+    # wait(750, MSEC)
+    # RollerClaw2(False)
+    # claw_spinning = True
+    # claw.spin(REVERSE)
+
+def RedRightAuton():
+    global claw_spinning
+    inertial.set_heading(0, DEGREES)
+    while optical.is_near_object() and not CorrectColour(optical.hue()):
+        sideRoller.spin(FORWARD)
+        wait(20, MSEC)
+    sideRoller.stop(HOLD)
+
+def BlueLeftAuton():
+    global claw_spinning
+    inertial.set_heading(0, DEGREES)
+    while optical.is_near_object() and not CorrectColour(optical.hue()):
+        sideRoller.spin(FORWARD)
+        wait(20, MSEC)
+    sideRoller.stop(HOLD)
     lift.spin_to_position(100, DEGREES, wait=False)
     RollerClaw2(False)
     Stopper2(True)
@@ -435,42 +475,60 @@ def RedLeftAuton():
     RollerClaw2(False)
     claw_spinning = True
     claw.spin(REVERSE)
-    drivetrain.drive_for(REVERSE, 900, MM)
-    drivetrain.turn_to_heading(35, DEGREES)
-    RollerClaw2(True)
-    drivetrain.drive_for(FORWARD, 1800, MM)
-    drivetrain.turn_to_heading(180, DEGREES)
-    lift.spin_to_position(270, DEGREES, wait=False)
-    drivetrain.drive_for(FORWARD, 1200, MM)
-    lift.spin_to_position(0, DEGREES, wait=False)
-    wait(750, MSEC)
-    RollerClaw2(False)
-    claw_spinning = True
-    claw.spin(REVERSE)
-
-def RedRightAuton():
-    pass
-
-def BlueLeftAuton():
-    pass
+    # drivetrain.drive_for(REVERSE, 900, MM)
+    # drivetrain.turn_to_heading(35, DEGREES)
+    # RollerClaw2(True)
+    # drivetrain.drive_for(FORWARD, 1800, MM)
+    # drivetrain.turn_to_heading(180, DEGREES)
+    # lift.spin_to_position(270, DEGREES, wait=False)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # lift.spin_to_position(0, DEGREES, wait=False)
+    # wait(750, MSEC)
+    # RollerClaw2(False)
+    # claw_spinning = True
+    # claw.spin(REVERSE)
 
 def BlueRightAuton():
-    pass
+    global claw_spinning
+    inertial.set_heading(0, DEGREES)
+    while optical.is_near_object() and not CorrectColour(optical.hue()):
+        sideRoller.spin(FORWARD)
+        wait(20, MSEC)
+    sideRoller.stop(HOLD)
+    # lift.spin_to_position(100, DEGREES, wait=False)
+    # RollerClaw2(False)
+    # Stopper2(True)
+    # ClawPneumatic2(True)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # drivetrain.turn_to_heading(-90, DEGREES)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # lift.spin_to_position(-140, DEGREES, wait=False)
+    # wait(750, MSEC)
+    # RollerClaw2(False)
+    # claw_spinning = True
+    # claw.spin(REVERSE)
+    # drivetrain.drive_for(REVERSE, 900, MM)
+    # drivetrain.turn_to_heading(-35, DEGREES)
+    # RollerClaw2(True)
+    # drivetrain.drive_for(FORWARD, 1800, MM)
+    # drivetrain.turn_to_heading(180, DEGREES)
+    # lift.spin_to_position(270, DEGREES, wait=False)
+    # drivetrain.drive_for(FORWARD, 1200, MM)
+    # lift.spin_to_position(0, DEGREES, wait=False)
+    # wait(750, MSEC)
+    # RollerClaw2(False)
+    # claw_spinning = True
+    # claw.spin(REVERSE)
 
 #region ===COMPETITION PHASES===
 def pre_auton():
-    global redAlliance
-    global startingLeft
+    global redAlliance, startingLeft
 
-    Thread(temperature_thread)
-
-    controller.buttonUp.pressed(IncreaseLiftPosition)
-    controller.buttonRight.pressed(StartReadyLift)
-    controller.buttonDown.pressed(StartScore)
+    print("1")
     # settings
     LiftInitialise()
-    intake.set_max_torque(100,PERCENT)
-    intake.set_velocity(100,PERCENT)
+    intake.set_max_torque(100, PERCENT)
+    intake.set_velocity(100, PERCENT)
     lift.set_position(0, DEGREES)
     lift.set_velocity(100, PERCENT)
     lift.set_max_torque(100, PERCENT)
@@ -483,24 +541,20 @@ def pre_auton():
     inertial.set_heading(0, DEGREES)
     drivetrain.set_drive_velocity(50, PERCENT)
     drivetrain.set_turn_velocity(50, PERCENT)
-    
 
-    # controller callbacks    
+    # controller callbacks (only A and X)
     controller.buttonA.pressed(ClawPneumatic)
     controller.buttonX.pressed(RollerClaw)
-    
+
     brain.screen.set_fill_color(Color.RED)
     brain.screen.draw_rectangle(0, 0, 240, 240)
     brain.screen.set_fill_color(Color.BLUE)
     brain.screen.draw_rectangle(240, 0, 480, 240)
-    
-    while (not brain.screen.pressing()):
+
+    while not brain.screen.pressing():
         wait(20, MSEC)
-    
-    if (brain.screen.x_position() < 240):
-        redAlliance = True
-    else:
-        redAlliance = False
+
+    redAlliance = brain.screen.x_position() < 240
 
     brain.screen.set_fill_color(Color.WHITE)
     brain.screen.draw_rectangle(0, 0, 240, 240)
@@ -513,55 +567,63 @@ def pre_auton():
     brain.screen.set_cursor(6, 36)
     brain.screen.set_pen_color(Color.WHITE)
     brain.screen.print("Right")
-    
+
     wait(500, MSEC)
 
-    while (not brain.screen.pressing()):
-        wait(20, MSEC)  
+    while not brain.screen.pressing():
+        wait(20, MSEC)
 
     brain.screen.clear_screen()
-    # brain.screen.set_cursor(4, 14)
     brain.screen.set_pen_color(Color.WHITE)
     brain.screen.set_cursor(1, 1)
-    
-    if (brain.screen.x_position() < 240):
+
+    if brain.screen.x_position() < 240:
         startingLeft = True
-        if (redAlliance):
-            brain.screen.print("Red Left")
-            print(6)
-        else:
-            brain.screen.print("Blue Left")
-            print(66)
+        brain.screen.print("Red Left" if redAlliance else "Blue Left")
     else:
         startingLeft = False
-        if (redAlliance):
-            brain.screen.print("Red Right")
-            print(7)
-        else:
-            brain.screen.print("Blue Right")
-            print(77)
-    
+        brain.screen.print("Red Right" if redAlliance else "Blue Right")
 
 def autonomous():
-    RedLeftAuton()
-    # if redAlliance and startingLeft:
-    #     RedLeftAuton()
-    # elif redAlliance and not startingLeft:
-    #     RedRightAuton()
-    # elif not redAlliance and startingLeft:
-    #     BlueLeftAuton()
-    # else:
-    #     BlueRightAuton()
+    if redAlliance and startingLeft:
+        RedLeftAuton()
+    elif redAlliance and not startingLeft:
+        RedRightAuton()
+    elif not redAlliance and startingLeft:
+        BlueLeftAuton()
+    else:
+        BlueRightAuton()
 
 
 def user_control():
     global claw_toggle, intake_spinning, readyLiftOn, liftFinished, scoreFinished, claw_spinning
     drivetrain.set_stopping(BRAKE)
-    
+
+    up_prev = False
+    down_prev = False
+    right_prev = False
+    last_print = 0
+
     while True:
-        # 1. Drivetrain & other subsystems always run normally (never blocked)
         Curvature()
 
+        # Edge-detected macro buttons
+        up_now = controller.buttonUp.pressing()
+        if up_now and not up_prev:
+            IncreaseLiftPosition()
+        up_prev = up_now
+
+        down_now = controller.buttonDown.pressing()
+        if down_now and not down_prev:
+            StartScore()
+        down_prev = down_now
+
+        right_now = controller.buttonRight.pressing()
+        if right_now and not right_prev:
+            StartReadyLift()
+        right_prev = right_now
+
+        # Intake
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
@@ -573,13 +635,13 @@ def user_control():
             intake_spinning = False
             intake.stop(COAST)
 
-        # 2. Manual R1/R2 cancels any running macro so driver always has priority
+        # Manual R1/R2 overrides any active macro
         if controller.buttonR1.pressing() or controller.buttonR2.pressing():
             readyLiftOn = False
             liftFinished = True
             scoreFinished = True
 
-        # 3. Exactly ONE block controls the lift each 20ms tick
+        # Single lift controller per tick
         if readyLiftOn:
             ReadyLift()
             if liftStage == LiftStage.notStarted:
@@ -595,19 +657,20 @@ def user_control():
         else:
             lift.stop(HOLD)
 
-        # 4. Claw & sideRoller always run normally
+        # Claw
         if controller.buttonY.pressing():
             RollerClaw2(False)
             claw_spinning = True
             claw.spin(REVERSE)
-        elif scoreFinished: 
+        elif scoreFinished:
             claw_spinning = False
-            
+
         if claw_toggle:
             claw.spin(FORWARD)
         elif not claw_spinning:
-            claw.stop(COAST)   
-             
+            claw.stop(COAST)
+
+        # Side roller
         if controller.buttonLeft.pressing():
             sideRoller.spin(REVERSE)
         elif optical.is_near_object() and not CorrectColour(optical.hue()):
@@ -617,7 +680,17 @@ def user_control():
         else:
             sideRoller.stop(HOLD)
 
+        # Throttled controller screen debug (every 250ms so radio isn't flooded)
+        if brain.timer.time(MSEC) - last_print > 250:
+            last_print = brain.timer.time(MSEC)
+            controller.screen.set_cursor(1, 1)
+            controller.screen.print("L:" + str(int(rotationLeft.position(DEGREES))) + " R:" + str(int(rotationRight.position(DEGREES))) + "    ")
+            controller.screen.set_cursor(2, 1)
+            controller.screen.print("T:" + str(liftTargetPosition) + " F:" + str(liftFinished) + " S:" + str(scoreFinished) + "  ")
+
         wait(20, MSEC)
+
+
 # create competition instance
 comp = Competition(user_control, autonomous)
 pre_auton()
