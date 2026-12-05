@@ -263,7 +263,7 @@ class LiftStage():
 liftStage = LiftStage.notStarted
 
 def ReadyLift():
-    global liftStage, claw_toggle, liftTargetPosition, liftPosition
+    global liftStage, claw_toggle, liftTargetPosition, liftPosition, liftFinished
     if not readyLiftOn:
         return
     
@@ -361,17 +361,36 @@ def LiftToStage():
         Lift(direction)
     else:
         liftFinished = True
-        liftPosition = LiftCorrespondingPosition(LiftStage.notStarted)
-        liftTargetPosition = LiftCorrespondingPosition(LiftStage.notStarted)
+        liftPosition = liftTargetPosition
         ClawPneumatic2(True)
         lift.stop(HOLD)
 
+scoreTargetAngle = 0
+def GetStageBelow(current_angle):
+    stage_angles = [50, 160, 270, 350]
+
+    for i in range(len(stage_angles) - 1, -1, -1):
+        if stage_angles[i] < current_angle:
+            return i + 1 
+
+    return 0 
+
+PinReleaseStart = 0
 def StartScore():
-    global liftTargetPosition, scoreFinished
+    global liftTargetPosition, scoreFinished, scoreTargetAngle, PinReleaseStart
     scoreFinished = False
+    PinReleaseStart = 0
+
+    if liftTargetPosition > 0:
+        detected_stage = liftTargetPosition
+    else:
+        current_avg = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
+        detected_stage = GetStageBelow(current_avg)
+
+    scoreTargetAngle = LiftCorrespondingScorePosition(detected_stage)
 
 def Score():
-    global scoreFinished, liftTargetPosition
+    global scoreFinished, liftTargetPosition, claw_spinning, liftPosition, LiftPosition, PinReleaseStart
     if scoreFinished:
         return
     
@@ -379,16 +398,26 @@ def Score():
     # if liftAverage < LiftCorrespondingScorePosition(liftTargetPosition):
     #     return
     
-    if liftAverage > LiftCorrespondingScorePosition(liftTargetPosition):
+    if liftAverage > scoreTargetAngle and PinReleaseStart == 0:
         Lift(REVERSE)
     else:
-        scoreFinished = True
-        lift.stop(HOLD)
-        RollerClaw2(False)
-        claw_spinning = True
-        claw.spin(REVERSE)
+        if PinReleaseStart == 0:
+            lift.stop(HOLD)
+            RollerClaw2(False)
+            PinReleaseStart = brain.timer.time(MSEC)
+        if brain.timer.time(MSEC) - PinReleaseStart < 300:
+            claw_spinning = True
+            claw.spin(REVERSE)
+        else:
+            # Phase 3: Finish scoring and reset for next cycle
+            claw_spinning = False
+            claw.stop(COAST)
+            scoreFinished = True
+            liftTargetPosition = LiftPosition.stage0
+            liftPosition = LiftPosition.stage0
 
 def RedLeftAuton():
+    global claw_spinning
     inertial.set_heading(0, DEGREES)
     while optical.is_near_object() and not CorrectColour(optical.hue()):
         sideRoller.spin(FORWARD)
@@ -412,7 +441,7 @@ def RedLeftAuton():
     drivetrain.drive_for(FORWARD, 1800, MM)
     drivetrain.turn_to_heading(180, DEGREES)
     lift.spin_to_position(270, DEGREES, wait=False)
-    drivetrain.drive_for(1200, MM, wait=False)
+    drivetrain.drive_for(FORWARD, 1200, MM)
     lift.spin_to_position(0, DEGREES, wait=False)
     wait(750, MSEC)
     RollerClaw2(False)
@@ -433,7 +462,8 @@ def pre_auton():
     global redAlliance
     global startingLeft
 
-    controller.buttonLeft.pressed(temperature_thread)
+    Thread(temperature_thread)
+
     controller.buttonUp.pressed(IncreaseLiftPosition)
     controller.buttonRight.pressed(StartReadyLift)
     controller.buttonDown.pressed(StartScore)
@@ -525,12 +555,13 @@ def autonomous():
 
 
 def user_control():
-    global claw_toggle, intake_spinning, readyLiftOn, liftFinished
+    global claw_toggle, intake_spinning, readyLiftOn, liftFinished, scoreFinished, claw_spinning
     drivetrain.set_stopping(BRAKE)
     
     while True:
+        # 1. Drivetrain & other subsystems always run normally (never blocked)
         Curvature()
-        
+
         if controller.buttonL1.pressing():
             intake_spinning = True
             intake.spin(FORWARD)
@@ -541,20 +572,35 @@ def user_control():
         else:
             intake_spinning = False
             intake.stop(COAST)
-        
-        if liftFinished:
-            if controller.buttonR1.pressing():
-                Lift(FORWARD)
-            elif controller.buttonR2.pressing():
-                Lift(REVERSE)
-            else:
-                lift.stop(HOLD)
 
+        # 2. Manual R1/R2 cancels any running macro so driver always has priority
+        if controller.buttonR1.pressing() or controller.buttonR2.pressing():
+            readyLiftOn = False
+            liftFinished = True
+            scoreFinished = True
+
+        # 3. Exactly ONE block controls the lift each 20ms tick
+        if readyLiftOn:
+            ReadyLift()
+            if liftStage == LiftStage.notStarted:
+                readyLiftOn = False
+        elif not liftFinished:
+            LiftToStage()
+        elif not scoreFinished:
+            Score()
+        elif controller.buttonR1.pressing():
+            Lift(FORWARD)
+        elif controller.buttonR2.pressing():
+            Lift(REVERSE)
+        else:
+            lift.stop(HOLD)
+
+        # 4. Claw & sideRoller always run normally
         if controller.buttonY.pressing():
             RollerClaw2(False)
             claw_spinning = True
             claw.spin(REVERSE)
-        else: 
+        elif scoreFinished: 
             claw_spinning = False
             
         if claw_toggle:
@@ -570,20 +616,7 @@ def user_control():
             sideRoller.spin(FORWARD)
         else:
             sideRoller.stop(HOLD)
-        
-        if readyLiftOn:
-            ReadyLift()
-            if liftStage == LiftStage.notStarted:
-                readyLiftOn = False
-        # elif not liftFinished:
-        LiftToStage()
-        Score()
 
-        controller.screen.set_cursor(1, 1)
-        controller.screen.print(rotationLeft.position(DEGREES))
-        controller.screen.set_cursor(2, 1)
-        controller.screen.print(rotationRight.position(DEGREES))
-        
         wait(20, MSEC)
 # create competition instance
 comp = Competition(user_control, autonomous)
