@@ -233,7 +233,7 @@ def Lift(direction):
     or (leftPosition > 300 and direction == FORWARD)
     or (rightPosition < -100 and direction == REVERSE)
     or (rightPosition > 300 and direction == FORWARD)):
-        if not leftSpeed < 40 or rightSpeed < 40:
+        if not (leftSpeed < 40 or rightSpeed < 40):
             leftSpeed -= 40
             rightSpeed -= 40
         if ((rotationLeft.position(DEGREES) < -140 and direction == REVERSE) 
