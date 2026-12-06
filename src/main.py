@@ -350,8 +350,8 @@ def LiftToStage():
 
     direction = FORWARD
     liftAverage = (rotationLeft.position(DEGREES) + rotationRight.position(DEGREES)) / 2
-    # if liftAverage > liftTargetPosition:
-    #     direction = REVERSE
+    if liftAverage > liftTargetPosition:
+        direction = REVERSE
         
     if liftPosition == LiftPosition.stage0:
         liftPosition = LiftPosition.stage1
